@@ -1,0 +1,6 @@
+.DS_Store
+._*
+*.log
+opencore-*.txt
+oldConfig.plist
+EFI/Microsoft/
