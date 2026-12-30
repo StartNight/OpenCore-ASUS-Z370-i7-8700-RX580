@@ -11,6 +11,12 @@
 > **使用前必须更换三码！**  
 > 本仓库中的 `EFI/OC/config.plist` 已移除个人隐私信息（`MLB`、`ROM`、`SystemSerialNumber`、`SystemUUID` 均为占位符）。请务必在引导前使用 [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) 生成你自己的 **`iMac19,1`** 三码并填入 `PlatformInfo -> Generic`。
 
+如果在使用、适配或排错过程中不想手动折腾配置，也可以直接借助 AI 完成：
+
+> [!TIP]
+> **遇到问题可以直接用 AI 解决！**  
+> 无论是更换三码、适配不同网卡/声卡/USB、排查开机跑码与 Wi-Fi 问题，还是做系统性能与稳定性调优，你都可以把本仓库直接打开在 **AI 编程助手**（如 Antigravity、Claude Code、Codex、Cursor 等）中，让 AI 读取本 README 底部的 [AI 助手操作指示](#ai-助手操作指示ai-agent-instructions) 自动为你诊断、修改配置并用 `ocvalidate` 校验。
+
 ---
 
 ## 硬件配置（Hardware Specifications）
@@ -144,7 +150,17 @@ sudo rm -f /var/vm/sleepimage
 
 ## AI 助手操作指示（AI Agent Instructions）
 
-如果你正在使用 AI 编程助手（如 Antigravity、Claude Code、Codex、Cursor 等）来复刻、维护、升级或排查本 EFI，请让 AI 严格遵循以下规则：
+### 给使用者：遇到问题怎么让 AI 帮你解决？
+本仓库已针对 AI 协作优化。如果你在安装、适配或日常使用中遇到任何问题，直接在本地打开本仓库目录并向 AI 编程助手（Antigravity、Claude Code、Codex、Cursor 等）提问即可——AI 会先读取下方规则，避免踩坑并自动帮你校验配置。常用提问示例：
+
+* **首次使用 / 硬件适配**：`请按 README 中的 AI 操作指示，帮我把这份 EFI 适配到我的电脑（我的无线网卡是 XXX、声卡是 XXX），提醒我更换三码并用 ocvalidate 校验。`
+* **性能与稳定性体检**：`请按 README 中的验收命令，检查我当前这台黑苹果的核显硬解、NVMeFix、网卡、电源管理和后台负载，看看还有什么可以优化的地方。`
+* **故障排查**：`我按 README 重启后遇到了 XXX 问题（附截图或日志），请帮我结合系统日志和 EFI 配置定位原因并给出单一变量修复方案。`
+* **更新 EFI**：`请帮我把 EFI 里的 OpenCore 或某个 Kext 升级到最新版本，严格遵循 README 里的备份、单变量修改和 ocvalidate 校验规则。`
+
+---
+
+如果你是 AI 编程助手，正在协助用户复刻、维护、升级或排查本 EFI，请严格遵循以下规则：
 
 ### 1. 安全与隐私红线
 * **严禁泄露三码**：任何 `git commit` / `git push` 之前，必须确认 `EFI/OC/config.plist` 中的 `PlatformInfo -> Generic`（`MLB`、`SystemSerialNumber`、`SystemUUID`、`ROM`）已替换为占位符，且仓库内不存在 `oldConfig.plist`、`EFI/Microsoft/`、日志或真实 MAC 地址。
