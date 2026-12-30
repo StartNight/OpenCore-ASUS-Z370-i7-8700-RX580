@@ -142,6 +142,49 @@ sudo rm -f /var/vm/sleepimage
 
 ---
 
+## AI 助手操作指示（AI Agent Instructions）
+
+如果你正在使用 AI 编程助手（如 Antigravity、Claude Code、Codex、Cursor 等）来复刻、维护、升级或排查本 EFI，请让 AI 严格遵循以下规则：
+
+### 1. 安全与隐私红线
+* **严禁泄露三码**：任何 `git commit` / `git push` 之前，必须确认 `EFI/OC/config.plist` 中的 `PlatformInfo -> Generic`（`MLB`、`SystemSerialNumber`、`SystemUUID`、`ROM`）已替换为占位符，且仓库内不存在 `oldConfig.plist`、`EFI/Microsoft/`、日志或真实 MAC 地址。
+* **先备份、后校验、再写入**：修改正式硬盘 EFI 前，必须先完整备份当前可用 EFI；所有 `config.plist` 修改后**必须**使用对应版本 OpenCore（当前 `1.0.8`）的 `ocvalidate` 验证 `No issues found` 才允许写入引导分区。
+* **精准挂载与干净写入**：挂载 EFI 分区时应通过 **Volume UUID** 定位（不要硬编码 `diskXsY`，重启后盘符会漂移）；拷贝文件到 FAT32 EFI 分区时使用 `cp -X`，避免生成 `._*` 隐藏文件，且不要修改其他硬盘或分区表。
+* **单一变量原则**：增删 Kext、修改 SSDT 或调整 `Quirks` / `boot-args` 时，**每次只改 1 个变量并重启验证**，便于快速定位回归问题。
+
+### 2. 本平台实测避坑规则（ASUS PRIME Z370-P + macOS 15 + OCLP）
+* **不要随意替换 `SSDT-SBUS.aml`**：本机原版 `SSDT-SBUS.aml` 已能正常加载 `AppleSMBusPCI` + `AppleSMBusController`；替换为 `SSDT-SBUS-MCHC.aml` 会改变 PCI 设备枚举数量，在 macOS 15 + OCLP 环境下可能引发 Broadcom Wi-Fi（`AirPortBrcmNIC`）无法附着。
+* **不要删除 `XHCI-unsupported.kext`**：Intel Z370 / 200 系 XHCI 控制器 (`8086:A2AF`) 依赖其匹配 `AppleUSBXHCISPT`。
+* **不要手工用 `kmutil create --new aux` 强改 AuxKC**：本机依赖 OCLP 的 Modern Wireless 根补丁；若清理了 `/Library/Extensions/` 中的旧驱动，应通过 OCLP 重新执行一次 Post-Install Root Patch 来正规重建 `AuxiliaryKernelExtensions.kc`。
+* **核显加速异常先查 BIOS，不要乱加仿冒**：`PciRoot(0x0)/Pci(0x2,0x0)` 已配置标准无头计算 ID `AAPL,ig-platform-id = 0300923E`（`AwCSPg==`），macOS 15 原生支持 i7-8700 (`0x3E92`) 且无需额外 MEI 仿冒；如发现视频走 `AppleH264SW` 软解，先确认 BIOS 已开启 `iGPU Multi-Monitor = Enabled` 与 `DVMT Pre-Allocated = 64M`。
+* **慎动 `Booter -> Quirks`**：当前组合已在 macOS Sequoia `15.8.3` 稳定引导，非大版本兼容需求不要修改。
+
+### 3. 协助其他用户复用本 EFI 的标准流程
+当用户要求 AI 将本仓库适配到自己的机器时，AI 应按以下顺序引导并确认：
+1. **更换三码**：使用 GenSMBIOS 生成专属 `iMac19,1` 三码写入本地 EFI（绝不提交回公开仓库）。
+2. **核对无线网卡**：同款 Broadcom 拆机卡保持现有 OCLP 套组并在进系统后跑 Root Patch；若为 Intel 网卡或仅用有线，移除 `AMFIPass`/`IOSkywalkFamily`/`IO80211FamilyLegacy`/`AirportBrcmFixup` 及 `Kernel -> Block` 项，并将 `csr-active-config` 恢复为 `00000000` 重新开启完整 SIP。
+3. **核对声卡与 USB**：非 ALC887 声卡需按 AppleALC 表调整 `PciRoot(0x0)/Pci(0x1f,0x3)` 的 `layout-id`；不同机箱/主板接口建议在 Windows 下用 USBToolBox 重新定制 `UTBMap.kext`。
+4. **先 U 盘测试再落盘**：通过 `ocvalidate` 后先写入 FAT32 引导 U 盘验证启动、网络、硬解与声音全部正常，再覆盖正式硬盘 EFI。
+
+### 4. 重启后快速只读验收命令
+AI 在帮助用户验证启动状态时，可直接运行以下只读检查命令：
+
+```bash
+# 1. 验证核显 UHD 630 无头加速驱动是否全部 active
+ioreg -r -n IGPU -d 2 | grep -E "model|AAPL,ig-platform-id|AppleIntelFramebufferController|IntelAccelerator"
+
+# 2. 验证核心 Kext（含 NVMeFix / 网卡 / SMBus / 核显）是否加载
+kmutil showloaded --list-only | grep -iE "Lilu|WhateverGreen|NVMeFix|AirPort|RTL8111|SMBus|AppleIntelCFL|AppleIntelKBL"
+
+# 3. 验证 NVMeFix APST 电源管理是否生效（应显示 "apst" = Yes）
+ioreg -r -c IONVMeController -l -w 0 | grep -iE '"Model Number"|"apst"'
+
+# 4. 验证台式机 pmset 电源配置
+pmset -g | grep -E "hibernatemode|standby|powernap|proximitywake|womp"
+```
+
+---
+
 ## 致谢（Credits）
 
 * [Acidanthera](https://github.com/acidanthera) — OpenCore, Lilu, VirtualSMC, WhateverGreen, AppleALC, NVMeFix, RestrictEvents, BrcmPatchRAM
